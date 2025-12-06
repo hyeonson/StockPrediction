@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주가 예측 게임</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #EFF6FF 0%, #E0E7FF 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            color: #4F46E5;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #6B7280;
+            margin-bottom: 2rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        label {
+            display: block;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        
+        .market-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .market-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: 2px solid #E5E7EB;
+            border-radius: 0.5rem;
+            background: white;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .market-btn.active {
+            background: #4F46E5;
+            color: white;
+            border-color: #4F46E5;
+        }
+        
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #D1D5DB;
+            border-radius: 0.5rem;
+            font-size: 1.125rem;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #4F46E5;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1.125rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #4F46E5;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #4338CA;
+        }
+        
+        .btn-success {
+            background: #10B981;
+            color: white;
+            font-size: 1.25rem;
+            padding: 1.5rem;
+        }
+        
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
+        }
+        
+        .btn-danger {
+            background: #EF4444;
+            color: white;
+            font-size: 1.25rem;
+            padding: 1.5rem;
+        }
+        
+        .btn-danger:hover:not(:disabled) {
+            background: #DC2626;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        
+        .button-group button {
+            flex: 1;
+        }
+        
+        .info-box {
+            background: linear-gradient(90deg, #EEF2FF 0%, #DBEAFE 100%);
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .info-item {
+            font-size: 1.125rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .score-box {
+            text-align: right;
+        }
+        
+        .score-label {
+            font-size: 0.875rem;
+            color: #6B7280;
+        }
+        
+        .score-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #4F46E5;
+        }
+        
+        .chart-container {
+            margin: 2rem 0;
+            height: 400px;
+        }
+        
+        .result-list {
+            margin-top: 2rem;
+        }
+        
+        .result-item {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            border: 2px solid;
+        }
+        
+        .result-item.correct {
+            background: #ECFDF5;
+            border-color: #86EFAC;
+        }
+        
+        .result-item.wrong {
+            background: #FEF2F2;
+            border-color: #FCA5A5;
+        }
+        
+        .result-header {
+            font-weight: 700;
+            font-size: 1.125rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .result-details {
+            font-size: 0.875rem;
+            color: #374151;
+        }
+        
+        .result-details p {
+            margin: 0.25rem 0;
+        }
+        
+        .answer-result-box {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .answer-chart-container {
+            margin: 1.5rem 0;
+            height: 300px;
+        }
+        
+        .answer-result-symbol {
+            font-size: 8rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 1rem;
+        }
+        
+        .answer-correct {
+            color: #10B981;
+        }
+        
+        .answer-wrong {
+            color: #EF4444;
+        }
+        
+        .answer-result-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+        
+        .answer-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+        }
+        
+        .detail-row.gray {
+            background: #F9FAFB;
+        }
+        
+        .detail-row.green {
+            background: #ECFDF5;
+        }
+        
+        .detail-row.red {
+            background: #FEF2F2;
+        }
+        
+        .next-btn {
+            margin-top: 1.5rem;
+            background: #4F46E5;
+            color: white;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1.125rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        
+        .next-btn:hover {
+            background: #4338CA;
+        }
+        
+        .final-score {
+            text-align: center;
+            margin: 2rem 0;
+        }
+        
+        .final-score-number {
+            font-size: 4rem;
+            font-weight: 700;
+            color: #4F46E5;
+        }
+        
+        .final-score-text {
+            font-size: 1.5rem;
+            color: #6B7280;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="startScreen" class="card">
+            <h1>📈 주가 예측 게임</h1>
+            <p class="subtitle">5년 치 주가 데이터를 보고 1년 후 주가를 예측하세요!</p>
+            
+            <div class="form-group">
+                <label>시장 선택</label>
+                <div class="market-buttons">
+                    <button class="market-btn active" onclick="selectMarket('NASDAQ')">나스닥 (NASDAQ)</button>
+                    <button class="market-btn" onclick="selectMarket('KOSDAQ')">코스닥 (KOSDAQ)</button>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>종목 코드 입력</label>
+                <input type="text" id="stockInput" placeholder="AAPL, GOOGL 등" onkeypress="if(event.key==='Enter') startGame()">
+                <p style="color: #6B7280; font-size: 0.875rem; margin-top: 0.5rem;">예: AAPL (애플), MSFT (마이크로소프트)</p>
+            </div>
+            
+            <button class="btn btn-primary" onclick="startGame()">게임 시작! 🎮</button>
+            
+            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 0.5rem; padding: 1rem; margin-top: 1.5rem;">
+                <p style="color: #92400E; font-size: 0.875rem;">💡 <strong>데모 모드:</strong> 현재는 시뮬레이션 데이터를 사용합니다.</p>
+            </div>
+        </div>
+        
+        <div id="gameScreen" class="card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <div>
+                    <h2 style="color: #4F46E5; font-size: 1.5rem; font-weight: 700;">문제 <span id="currentQ">1</span> / 10</h2>
+                    <p style="color: #6B7280;">종목: <span id="stockSymbol">AAPL</span></p>
+                </div>
+                <div class="score-box">
+                    <p class="score-label">현재 점수</p>
+                    <p class="score-value"><span id="score">0</span> / <span id="answered">0</span></p>
+                </div>
+            </div>
+            
+            <div class="info-box">
+                <p class="info-item">📅 <strong>기준일:</strong> <span id="baseDate"></span></p>
+                <p class="info-item">💰 <strong>현재 주가:</strong> $<span id="currentPrice"></span></p>
+                <p class="info-item" style="color: #4F46E5; font-weight: 500;">❓ 1년 후 (<span id="futureDate"></span>) 주가는 오를까요, 내려갈까요?</p>
+            </div>
+            
+            <div>
+                <h3 style="font-size: 1.125rem; font-weight: 700; color: #374151; margin-bottom: 1rem;">📊 최근 5년 월별 주가 추이</h3>
+                <div class="chart-container">
+                    <canvas id="stockChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button class="btn btn-success" id="upBtn" onclick="answer('up')">📈 상승</button>
+                <button class="btn btn-danger" id="downBtn" onclick="answer('down')">📉 하락</button>
+            </div>
+            
+            <div id="answerResult" class="hidden" style="margin-top: 2rem;"></div>
+        </div>
+        
+        <div id="resultScreen" class="card hidden">
+            <h1>🎉 게임 완료!</h1>
+            <div class="final-score">
+                <div class="final-score-number"><span id="finalScore">0</span> / 10</div>
+                <p class="final-score-text">정답률: <span id="percentage">0</span>%</p>
+                <p id="resultMessage" style="color: #6B7280; font-size: 1.125rem; margin-top: 1rem;"></p>
+            </div>
+            
+            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem;">📋 상세 결과</h3>
+            <div id="resultList"></div>
+            
+            <button class="btn btn-primary" onclick="resetGame()">새 게임 시작 🎮</button>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            market: 'NASDAQ',
+            symbol: '',
+            problems: [],
+            currentProblem: 0,
+            score: 0,
+            userAnswers: [],
+            chart: null,
+            answerChart: null
+        };
+
+        function selectMarket(market) {
+            gameState.market = market;
+            const buttons = document.querySelectorAll('.market-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const placeholder = market === 'NASDAQ' ? 'AAPL, GOOGL 등' : '005930, 035720 등';
+            const example = market === 'NASDAQ' ? '예: AAPL (애플), MSFT (마이크로소프트)' : '예: 005930 (삼성전자)';
+            document.getElementById('stockInput').placeholder = placeholder;
+            document.getElementById('stockInput').nextElementSibling.textContent = example;
+        }
+
+        function generateProblems(symbol) {
+            const problems = [];
+            const startDate = new Date('2017-01-01');
+            
+            for (let i = 0; i < 10; i++) {
+                const problemDate = new Date(startDate);
+                problemDate.setMonth(startDate.getMonth() + i * 8);
+                
+                const monthlyData = [];
+                let basePrice = 50 + Math.random() * 100;
+                let baseVolume = 1000000 + Math.random() * 5000000;
+                
+                for (let j = 0; j < 60; j++) {
+                    const date = new Date(problemDate);
+                    date.setMonth(date.getMonth() - 60 + j);
+                    
+                    const trend = Math.sin(j / 10) * 5;
+                    const randomWalk = (Math.random() - 0.5) * 10;
+                    basePrice = Math.max(10, basePrice + trend + randomWalk);
+                    
+                    const priceChange = Math.abs(randomWalk);
+                    const volumeVariation = (Math.random() - 0.5) * baseVolume * 0.3;
+                    const volumeSpike = priceChange > 5 ? baseVolume * 0.5 : 0;
+                    const volume = Math.max(500000, baseVolume + volumeVariation + volumeSpike);
+                    
+                    monthlyData.push({
+                        date: date.toISOString().slice(0, 7),
+                        price: parseFloat(basePrice.toFixed(2)),
+                        volume: Math.floor(volume)
+                    });
+                }
+                
+                const futureData = [];
+                for (let k = 1; k <= 12; k++) {
+                    const futureDate = new Date(problemDate);
+                    futureDate.setMonth(futureDate.getMonth() + k);
+                    
+                    const trend = Math.sin((60 + k) / 10) * 5;
+                    const randomWalk = (Math.random() - 0.5) * 10;
+                    basePrice = Math.max(10, basePrice + trend + randomWalk);
+                    
+                    const priceChange = Math.abs(randomWalk);
+                    const volumeVariation = (Math.random() - 0.5) * baseVolume * 0.3;
+                    const volumeSpike = priceChange > 5 ? baseVolume * 0.5 : 0;
+                    const volume = Math.max(500000, baseVolume + volumeVariation + volumeSpike);
+                    
+                    futureData.push({
+                        date: futureDate.toISOString().slice(0, 7),
+                        price: parseFloat(basePrice.toFixed(2)),
+                        volume: Math.floor(volume)
+                    });
+                }
+                
+                const targetDate = new Date(problemDate);
+                targetDate.setMonth(targetDate.getMonth() + 12);
+                
+                const lastPrice = monthlyData[monthlyData.length - 1].price;
+                const futurePrice = futureData[11].price;
+                
+                problems.push({
+                    id: i + 1,
+                    symbol: symbol,
+                    questionDate: problemDate.toISOString().slice(0, 7),
+                    monthlyData: monthlyData,
+                    futureData: futureData,
+                    futureDate: targetDate.toISOString().slice(0, 7),
+                    futurePrice: parseFloat(futurePrice.toFixed(2)),
+                    lastPrice: lastPrice,
+                    answer: futurePrice > lastPrice ? 'up' : 'down'
+                });
+            }
+            
+            return problems;
+        }
+
+        function startGame() {
+            const input = document.getElementById('stockInput').value.trim();
+            if (!input) {
+                alert('종목 코드를 입력해주세요.');
+                return;
+            }
+            
+            gameState.symbol = input.toUpperCase();
+            gameState.problems = generateProblems(gameState.symbol);
+            gameState.currentProblem = 0;
+            gameState.score = 0;
+            gameState.userAnswers = [];
+            
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            showProblem();
+        }
+
+        function showProblem() {
+            const problem = gameState.problems[gameState.currentProblem];
+            
+            document.getElementById('currentQ').textContent = gameState.currentProblem + 1;
+            document.getElementById('stockSymbol').textContent = problem.symbol;
+            document.getElementById('baseDate').textContent = problem.questionDate;
+            document.getElementById('currentPrice').textContent = problem.lastPrice.toFixed(2);
+            document.getElementById('futureDate').textContent = problem.futureDate;
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('answered').textContent = gameState.currentProblem;
+            
+            document.getElementById('upBtn').disabled = false;
+            document.getElementById('downBtn').disabled = false;
+            
+            document.getElementById('answerResult').classList.add('hidden');
+            
+            const ctx = document.getElementById('stockChart');
+            
+            if (gameState.chart) {
+                gameState.chart.destroy();
+            }
+            
+            gameState.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: problem.monthlyData.map(d => d.date),
+                    datasets: [{
+                        label: '주가',
+                        data: problem.monthlyData.map(d => d.price),
+                        borderColor: '#4F46E5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.1,
+                        pointRadius: 0,
+                        yAxisID: 'y'
+                    }, {
+                        label: '거래량',
+                        data: problem.monthlyData.map(d => d.volume),
+                        type: 'bar',
+                        backgroundColor: 'rgba(59, 130, 246, 0.3)',
+                        borderColor: 'rgba(59, 130, 246, 0.5)',
+                        borderWidth: 1,
+                        yAxisID: 'y1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.dataset.label === '주가') {
+                                        label += '$' + context.parsed.y.toFixed(2);
+                                    } else {
+                                        label += context.parsed.y.toLocaleString();
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxTicksLimit: 12
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: '주가 ($)'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: '거래량'
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function answer(prediction) {
+            const problem = gameState.problems[gameState.currentProblem];
+            const isCorrect = prediction === problem.answer;
+            
+            document.getElementById('upBtn').disabled = true;
+            document.getElementById('downBtn').disabled = true;
+            
+            gameState.userAnswers.push({
+                problemId: problem.id,
+                prediction: prediction,
+                correct: isCorrect,
+                problem: problem
+            });
+            
+            if (isCorrect) {
+                gameState.score++;
+            }
+            
+            showAnswerResult(isCorrect, problem, prediction);
+        }
+
+        function showAnswerResult(isCorrect, problem, prediction) {
+            const resultDiv = document.getElementById('answerResult');
+            const changePercent = (((problem.futurePrice - problem.lastPrice) / problem.lastPrice) * 100).toFixed(2);
+            
+            const nextButtonText = gameState.currentProblem < gameState.problems.length - 1 ? '다음 문제 ➡️' : '결과 보기 🎯';
+            
+            const chartId = 'answerChart' + gameState.currentProblem;
+            
+            if (isCorrect) {
+                resultDiv.innerHTML = `
+                    <div class="answer-result-box" style="border: 3px solid #10B981;">
+                        <div class="answer-result-symbol answer-correct">O</div>
+                        <div class="answer-result-title" style="color: #10B981;">정답입니다! 🎉</div>
+                        <div class="answer-details">
+                            <div class="detail-row gray">
+                                <span>기준 주가:</span>
+                                <strong>$${problem.lastPrice.toFixed(2)}</strong>
+                            </div>
+                            <div class="detail-row green">
+                                <span>1년 후 주가:</span>
+                                <strong style="color: #10B981;">$${problem.futurePrice.toFixed(2)}</strong>
+                            </div>
+                            <div class="detail-row green">
+                                <span>변동률:</span>
+                                <strong style="color: #10B981;">${problem.answer === 'up' ? '+' : ''}${changePercent}% ${problem.answer === 'up' ? '📈' : '📉'}</strong>
+                            </div>
+                        </div>
+                        <div class="answer-chart-container">
+                            <canvas id="${chartId}"></canvas>
+                        </div>
+                        <button class="next-btn" onclick="nextQuestion()">
+                            ${nextButtonText}
+                        </button>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="answer-result-box" style="border: 3px solid #EF4444;">
+                        <div class="answer-result-symbol answer-wrong">X</div>
+                        <div class="answer-result-title" style="color: #EF4444;">오답입니다! 😢</div>
+                        <div class="answer-details">
+                            <div class="detail-row gray">
+                                <span>기준 주가:</span>
+                                <strong>$${problem.lastPrice.toFixed(2)}</strong>
+                            </div>
+                            <div class="detail-row red">
+                                <span>1년 후 주가:</span>
+                                <strong style="color: #EF4444;">$${problem.futurePrice.toFixed(2)}</strong>
+                            </div>
+                            <div class="detail-row red">
+                                <span>실제 결과:</span>
+                                <strong style="color: #EF4444;">${problem.answer === 'up' ? '+' : ''}${changePercent}% ${problem.answer === 'up' ? '📈 상승' : '📉 하락'}</strong>
+                            </div>
+                            <div style="color: #6B7280; margin-top: 0.5rem;">
+                                예측: ${prediction === 'up' ? '상승 📈' : '하락 📉'}
+                            </div>
+                        </div>
+                        <div class="answer-chart-container">
+                            <canvas id="${chartId}"></canvas>
+                        </div>
+                        <button class="next-btn" onclick="nextQuestion()">
+                            ${nextButtonText}
+                        </button>
+                    </div>
+                `;
+            }
+            
+            resultDiv.classList.remove('hidden');
+            
+            setTimeout(() => {
+                drawAnswerChart(chartId, problem);
+            }, 100);
+            
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        function drawAnswerChart(chartId, problem) {
+            const ctx = document.getElementById(chartId);
+            
+            if (!ctx) return;
+            
+            const allData = [...problem.monthlyData, ...problem.futureData];
+            const separatorIndex = problem.monthlyData.length;
+            
+            const borderColors = allData.map((_, index) => 
+                index < separatorIndex ? '#4F46E5' : '#EF4444'
+            );
+            
+            if (gameState.answerChart) {
+                gameState.answerChart.destroy();
+            }
+            
+            gameState.answerChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: allData.map(d => d.date),
+                    datasets: [{
+                        label: '주가',
+                        data: allData.map(d => d.price),
+                        borderColor: '#4F46E5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.1,
+                        pointRadius: 2,
+                        pointBackgroundColor: borderColors,
+                        segment: {
+                            borderColor: ctx => {
+                                return ctx.p0DataIndex >= separatorIndex - 1 ? '#EF4444' : '#4F46E5';
+                            },
+                            borderDash: ctx => {
+                                return ctx.p0DataIndex >= separatorIndex - 1 ? [5, 5] : [];
+                            }
+                        }
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const isFuture = context.dataIndex >= separatorIndex;
+                                    const label = isFuture ? '1년 후 주가: ' : '주가: ';
+                                    return label + '$' + context.parsed.y.toFixed(2);
+                                },
+                                title: function(context) {
+                                    const isFuture = context[0].dataIndex >= separatorIndex;
+                                    return (isFuture ? '🔮 ' : '📊 ') + context[0].label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxTicksLimit: 15
+                            }
+                        },
+                        y: {
+                            beginAtZero: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        function nextQuestion() {
+            if (gameState.currentProblem < gameState.problems.length - 1) {
+                gameState.currentProblem++;
+                showProblem();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            
+            const percentage = ((gameState.score / gameState.problems.length) * 100).toFixed(1);
+            
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('percentage').textContent = percentage;
+            
+            let message = '';
+            if (percentage >= 70) message = '🏆 훌륭합니다!';
+            else if (percentage >= 50) message = '👍 잘했어요!';
+            else message = '💪 다음엔 더 잘하실 거예요!';
+            document.getElementById('resultMessage').textContent = message;
+            
+            const resultList = document.getElementById('resultList');
+            resultList.innerHTML = '';
+            
+            gameState.userAnswers.forEach((answer, index) => {
+                const problem = answer.problem;
+                const changePercent = (((problem.futurePrice - problem.lastPrice) / problem.lastPrice) * 100).toFixed(2);
+                
+                const item = document.createElement('div');
+                item.className = 'result-item ' + (answer.correct ? 'correct' : 'wrong');
+                item.innerHTML = `
+                    <div class="result-header">${answer.correct ? '✅' : '❌'} 문제 ${index + 1} (${problem.questionDate})</div>
+                    <div class="result-details">
+                        <p><strong>기준 주가:</strong> $${problem.lastPrice.toFixed(2)}</p>
+                        <p><strong>1년 후 주가:</strong> $${problem.futurePrice.toFixed(2)} <span style="color: ${problem.answer === 'up' ? '#10B981' : '#EF4444'}; font-weight: 600;">(${changePercent}%)</span></p>
+                        <p><strong>당신의 예측:</strong> <span style="color: ${answer.correct ? '#10B981' : '#EF4444'};">${answer.prediction === 'up' ? '상승 📈' : '하락 📉'}</span></p>
+                        <p><strong>실제 결과:</strong> <span style="color: ${problem.answer === 'up' ? '#10B981' : '#EF4444'};">${problem.answer === 'up' ? '상승 📈' : '하락 📉'}</span></p>
+                    </div>
+                `;
+                resultList.appendChild(item);
+            });
+        }
+
+        function resetGame() {
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('stockInput').value = '';
+            
+            if (gameState.chart) {
+                gameState.chart.destroy();
+                gameState.chart = null;
+            }
+            
+            if (gameState.answerChart) {
+                gameState.answerChart.destroy();
+                gameState.answerChart = null;
+            }
+        }
+    </script>
+</body>
+</html>
